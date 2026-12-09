@@ -1,0 +1,3 @@
+/* Keep tap targets comfortable on a phone */
+.btn { min-height: 44px; }
+.btn-sm { min-height: 38px; }

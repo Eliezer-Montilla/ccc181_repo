@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.number }} · {{ app_name }}{% endblock %}
+
+{% set badge = {"waiting": "warning", "called": "success", "served": "secondary", "no-show": "danger"} %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <h1 class="h3 mb-3">My place</h1>
+    <div class="card text-center shadow-sm">
+      <div class="card-body py-4">
+        <p class="text-body-secondary mb-0">Your ticket</p>
+        <p class="display-1 fw-bold mb-1">#{{ ticket.number }}</p>
+        <p class="fs-5 mb-3">{{ service.name }}{% if ticket.priority %} · Priority lane{% endif %}</p>
+
+        <div id="live-status" aria-live="polite">
+          <span id="status-badge" class="badge fs-6 text-bg-{{ badge[ticket.status] }}">{{ labels[ticket.status] }}</span>
+          <p id="position-text" class="fs-4 mt-3 mb-0">
+            {% if ticket.status == 'waiting' %}
+              {% if ahead == 0 %}You're next!{% elif ahead == 1 %}1 person ahead of you{% else %}{{ ahead }} people ahead of you{% endif %}
+            {% elif ticket.status == 'called' %}It's your turn. Please go to the counter.
+            {% elif ticket.status == 'served' %}You have been served. Thank you!
+            {% else %}This ticket is no longer in the queue.{% endif %}
+          </p>
+        </div>
+      </div>
+      {% if ticket.status in ('waiting', 'called') %}
+      <div class="card-footer bg-transparent border-0 pb-4">
+        <form method="post" action="{{ url_for('leave', ticket_id=ticket.number) }}">
+          <button type="submit" class="btn btn-outline-danger">Leave the queue</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const statusUrl = "{{ url_for('ticket_status', ticket_id=ticket.number) }}";
+  const badgeClass = {"waiting": "warning", "called": "success", "served": "secondary", "no-show": "danger"};
+  function positionText(data) {
+    if (data.status === "waiting") {
+      if (data.ahead === 0) return "You're next!";
+      if (data.ahead === 1) return "1 person ahead of you";
+      return data.ahead + " people ahead of you";
+    }
+    if (data.status === "called") return "It's your turn. Please go to the counter.";
+    if (data.status === "served") return "You have been served. Thank you!";
+    return "This ticket is no longer in the queue.";
+  }
+  async function refreshStatus() {
+    try {
+      const res = await fetch(statusUrl);
+      if (!res.ok) return;
+      const data = await res.json();
+      const badge = document.getElementById("status-badge");
+      badge.textContent = data.label;
+      badge.className = "badge fs-6 text-bg-" + badgeClass[data.status];
+      document.getElementById("position-text").textContent = positionText(data);
+    } catch (err) {
+      console.warn("Could not refresh status", err);
+    }
+  }
+  setInterval(refreshStatus, 10000);
+</script>
+{% endblock %}
