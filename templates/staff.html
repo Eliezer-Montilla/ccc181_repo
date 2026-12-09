@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Staff dashboard · {{ app_name }}{% endblock %}
+
+{% set badge = {"waiting": "warning", "called": "success"} %}
+
+{% block content %}
+<h1 class="h3 mb-3">Staff dashboard</h1>
+
+{# ★ How many are waiting per service #}
+<ul class="list-inline mb-3">
+  {% for s in services %}
+    <li class="list-inline-item"><span class="badge text-bg-light border">{{ s.name }}: {{ counts[s.id] }} waiting</span></li>
+  {% endfor %}
+</ul>
+
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-sm-auto">
+    <form method="get" action="{{ url_for('staff_dashboard') }}" class="d-flex gap-2 align-items-end">
+      <div>
+        <label for="service_filter" class="form-label mb-1">Service</label>
+        <select id="service_filter" name="service_id" class="form-select">
+          <option value="">All services</option>
+          {% for s in services %}
+            <option value="{{ s.id }}" {% if selected == s.id %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-outline-primary">Filter</button>
+    </form>
+  </div>
+  <div class="col-12 col-sm-auto ms-sm-auto">
+    <form method="post" action="{{ url_for('staff_call_next') }}">
+      {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
+      <button type="submit" class="btn btn-primary btn-lg w-100">Call next</button>
+    </form>
+  </div>
+</div>
+
+{% if queue %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <caption>Tickets waiting or called, priority lane first</caption>
+    <thead>
+      <tr>
+        <th scope="col">Number</th>
+        <th scope="col">Name</th>
+        <th scope="col">Service</th>
+        <th scope="col">Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in queue %}
+      <tr>
+        <th scope="row">#{{ t.number }}{% if t.priority %} <span class="badge text-bg-info">Priority</span>{% endif %}</th>
+        <td>{{ t.name }}</td>
+        <td>{{ names[t.service_id] }}</td>
+        <td><span class="badge text-bg-{{ badge[t.status] }}">{{ labels[t.status] }}</span></td>
+        <td>
+          <div class="d-flex gap-2">
+            {% if t.status == 'waiting' %}
+            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='call') }}">
+              <button class="btn btn-sm btn-primary" aria-label="Call ticket {{ t.number }}">Call</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='serve') }}">
+              <button class="btn btn-sm btn-success" aria-label="Mark ticket {{ t.number }} as served">Serve</button>
+            </form>
+            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='no-show') }}">
+              <button class="btn btn-sm btn-outline-danger" aria-label="Mark ticket {{ t.number }} as no-show">No-show</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="alert alert-light border text-center">No one is waiting right now. Nice work!</div>
+{% endif %}
+{% endblock %}
