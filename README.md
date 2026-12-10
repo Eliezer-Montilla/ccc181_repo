@@ -2,6 +2,8 @@
 
 CareLine is a queue management app for a clinic laboratory. Patients join a queue for urinalysis, a blood test or vaccinations from their phone, see their ticket number, status and position, and lab staff call, serve or mark no-shows from a dashboard. Senior citizens, PWDs, pregnant patients and sick children can use the priority lane and are called first.
 
+Requirements: see [docs/requirements.md](docs/requirements.md). 
+
 ## Run it
 
 ```bash
