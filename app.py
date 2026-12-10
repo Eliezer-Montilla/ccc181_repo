@@ -1,18 +1,46 @@
-"""CareLine: a queue management app for a clinic laboratory (CCC181 Week 3).
 
-Run it with:
-    flask --app app run --debug
-then open http://127.0.0.1:5000
+"""CareLine: a queue management app for a clinic laboratory (CCC181 Week 4)."""
 
-Tickets live in a Python list for now; Week 4 moves them into PostgreSQL.
-"""
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+import os
+from datetime import datetime, timezone
+
+from dotenv import load_dotenv
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from flask_migrate import Migrate
+from sqlalchemy.exc import IntegrityError
+
+from extensions import db
+from models import Service, User, Ticket
+
+load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = "dev-only-change-me"  # Week 11 moves this into an environment variable
+app.secret_key = "dev-only-change-me"
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db.init_app(app)
+migrate = Migrate(app, db)
 
 APP_NAME = "CareLine"
 SETTING = "Clinic Laboratory"
+
+STATUS_LABELS = {
+    "waiting": "Waiting",
+    "called": "Called",
+    "served": "Served",
+    "no-show": "No-show",
+    "left": "Left",
+}
 
 
 @app.context_processor
@@ -20,40 +48,43 @@ def inject_globals():
     return {"app_name": APP_NAME, "setting": SETTING}
 
 
-# --- Clinic laboratory data ---
-SERVICES = [
-    {"id": 1, "name": "Urinalysis"},
-    {"id": 2, "name": "Blood test"},
-    {"id": 3, "name": "Vaccinations"},
-]
+# --- Database helpers ----------------------------------------------------
 
-# Each ticket: number, name, email, service_id, priority, status
-# status is one of: waiting, called, served, no-show
-# priority = senior citizen, PWD, pregnant or sick child (served first)
-TICKETS = []
-
-STATUS_LABELS = {"waiting": "Waiting", "called": "Called", "served": "Served", "no-show": "No-show"}
+def get_services():
+    return Service.query.order_by(Service.id).all()
 
 
-# --- Helpers -------------------------------------------------------------
+def get_active_services():
+    return (
+        Service.query
+        .filter_by(active=True)
+        .order_by(Service.id)
+        .all()
+    )
+
+
 def find_ticket(ticket_id):
-    return next((t for t in TICKETS if t["number"] == ticket_id), None)
+    return db.session.get(Ticket, ticket_id)
 
 
-def queue_order(t):
-    """Priority-lane tickets go first, then by ticket number."""
-    return (not t["priority"], t["number"])
+def queue_order(ticket):
+    return (not ticket.is_priority, ticket.id)
 
 
-def people_ahead(t):
-    """Count waiting tickets for the same service that come before this one."""
-    return sum(1 for x in TICKETS
-               if x["service_id"] == t["service_id"]
-               and x["status"] == "waiting"
-               and queue_order(x) < queue_order(t))
+def people_ahead(ticket):
+    waiting = Ticket.query.filter_by(
+        service_id=ticket.service_id,
+        status="waiting",
+    ).all()
+
+    return sum(
+        1 for other in waiting
+        if queue_order(other) < queue_order(ticket)
+    )
 
 
-# --- Person waiting ------------------------------------------------------
+# --- Patient routes ------------------------------------------------------
+
 @app.get("/")
 def index():
     return render_template("index.html")
@@ -61,7 +92,12 @@ def index():
 
 @app.get("/join")
 def join_form():
-    return render_template("join.html", services=SERVICES, form={}, errors={})
+    return render_template(
+        "join.html",
+        services=get_active_services(),
+        form={},
+        errors={},
+    )
 
 
 @app.post("/join")
@@ -72,98 +108,353 @@ def join():
     service_id = form.get("service_id", type=int)
     priority = form.get("priority") == "on"
 
+    services = get_active_services()
     errors = {}
+
     if not name:
         errors["name"] = "Enter your name."
     elif len(name) > 60:
         errors["name"] = "Name must be 60 characters or fewer."
+
     if "@" not in email or "." not in email.split("@")[-1]:
-        errors["email"] = "Enter a valid email address, like name@school.edu."
-    if service_id not in [s["id"] for s in SERVICES]:
-        errors["service_id"] = "Choose a service."
+        errors["email"] = "Enter a valid email address."
+
+    if service_id not in [service.id for service in services]:
+        errors["service_id"] = "Choose an available service."
 
     if errors:
         flash("Please fix the highlighted fields.", "danger")
-        return render_template("join.html", services=SERVICES, form=form, errors=errors), 400
+        return render_template(
+            "join.html",
+            services=services,
+            form=form,
+            errors=errors,
+        ), 400
 
-    number = TICKETS[-1]["number"] + 1 if TICKETS else 1
-    TICKETS.append({"number": number, "name": name, "email": email,
-                    "service_id": service_id, "priority": priority, "status": "waiting"})
-    flash(f"You joined the queue. Your ticket is #{number}.", "success")
-    return redirect(url_for("ticket", ticket_id=number))
+    try:
+        user = User.query.filter_by(email=email).first()
+
+        if user is None:
+            user = User(name=name, email=email)
+            db.session.add(user)
+            db.session.flush()
+
+        ticket = Ticket(
+            user_id=user.id,
+            service_id=service_id,
+            is_priority=priority,
+            status="waiting",
+        )
+
+        db.session.add(ticket)
+        db.session.commit()
+
+        flash(
+            f"You joined the queue. Your ticket is #{ticket.id}.",
+            "success",
+        )
+
+        return redirect(url_for("ticket", ticket_id=ticket.id))
+
+    except IntegrityError:
+        db.session.rollback()
+        flash(
+            "This request could not be completed. Please check your information.",
+            "danger",
+        )
+        return redirect(url_for("join_form"))
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Could not create ticket.")
+        flash("Something went wrong. Please try again.", "danger")
+        return redirect(url_for("join_form"))
 
 
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
-    t = find_ticket(ticket_id)
-    if t is None:
+    ticket_record = find_ticket(ticket_id)
+
+    if ticket_record is None:
         abort(404)
-    service = next(s for s in SERVICES if s["id"] == t["service_id"])
-    return render_template("ticket.html", ticket=t, service=service,
-                           ahead=people_ahead(t), labels=STATUS_LABELS)
+
+    return render_template(
+        "ticket.html",
+        ticket=ticket_record,
+        service=ticket_record.service,
+        ahead=people_ahead(ticket_record),
+        labels=STATUS_LABELS,
+    )
 
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
-    t = find_ticket(ticket_id)
-    if t is None:
+    ticket_record = find_ticket(ticket_id)
+
+    if ticket_record is None:
         abort(404)
-    if t["status"] in ("waiting", "called"):
-        t["status"] = "no-show"
-        flash(f"You left the queue. Ticket #{ticket_id} is cancelled.", "info")
+
+    if ticket_record.status in ("waiting", "called"):
+        ticket_record.status = "left"
+        db.session.commit()
+
+        flash(
+            f"You left the queue. Ticket #{ticket_id} is cancelled.",
+            "info",
+        )
+
     return redirect(url_for("index"))
 
 
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
-    t = find_ticket(ticket_id)
-    if t is None:
+    ticket_record = find_ticket(ticket_id)
+
+    if ticket_record is None:
         abort(404)
-    return {"status": t["status"], "label": STATUS_LABELS[t["status"]],
-            "ahead": people_ahead(t)}
+
+    return {
+        "status": ticket_record.status,
+        "label": STATUS_LABELS[ticket_record.status],
+        "ahead": people_ahead(ticket_record),
+    }
 
 
-# --- Staff ---------------------------------------------------------------
+# --- Staff dashboard -----------------------------------------------------
+
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    queue = [t for t in TICKETS if t["status"] in ("waiting", "called")]
+
+    query = Ticket.query.filter(
+        Ticket.status.in_(["waiting", "called"])
+    )
+
     if service_id:
-        queue = [t for t in queue if t["service_id"] == service_id]
-    queue.sort(key=queue_order)
-    names = {s["id"]: s["name"] for s in SERVICES}
-    # ★ staff feature: how many are waiting per service
-    counts = {s["id"]: sum(1 for t in TICKETS
-                           if t["service_id"] == s["id"] and t["status"] == "waiting")
-              for s in SERVICES}
-    return render_template("staff.html", queue=queue, services=SERVICES, names=names,
-                           selected=service_id, counts=counts, labels=STATUS_LABELS)
+        query = query.filter_by(service_id=service_id)
+
+    queue = sorted(query.all(), key=queue_order)
+
+    services = get_services()
+    names = {service.id: service.name for service in services}
+
+    counts = {
+        service.id: Ticket.query.filter_by(
+            service_id=service.id,
+            status="waiting",
+        ).count()
+        for service in services
+    }
+
+    return render_template(
+        "staff.html",
+        queue=queue,
+        services=services,
+        names=names,
+        selected=service_id,
+        counts=counts,
+        labels=STATUS_LABELS,
+    )
 
 
 @app.post("/staff/call-next")
 def staff_call_next():
     service_id = request.form.get("service_id", type=int)
-    waiting = [t for t in TICKETS if t["status"] == "waiting"
-               and (not service_id or t["service_id"] == service_id)]
-    if not waiting:
+
+    query = Ticket.query.filter_by(status="waiting")
+
+    if service_id:
+        query = query.filter_by(service_id=service_id)
+
+    next_ticket = min(
+        query.all(),
+        key=queue_order,
+        default=None,
+    )
+
+    if next_ticket is None:
         flash("No one is waiting.", "warning")
     else:
-        nxt = min(waiting, key=queue_order)
-        nxt["status"] = "called"
-        flash(f"Called ticket #{nxt['number']} ({nxt['name']}).", "info")
-    return redirect(url_for("staff_dashboard", service_id=service_id) if service_id
-                    else url_for("staff_dashboard"))
+        next_ticket.status = "called"
+        next_ticket.called_at = datetime.now(timezone.utc)
+
+        db.session.commit()
+
+        flash(
+            f"Called ticket #{next_ticket.id} ({next_ticket.user.name}).",
+            "info",
+        )
+
+    if service_id:
+        return redirect(
+            url_for("staff_dashboard", service_id=service_id)
+        )
+
+    return redirect(url_for("staff_dashboard"))
 
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):
-    new_status = {"call": "called", "serve": "served", "no-show": "no-show"}.get(action)
-    t = find_ticket(ticket_id)
-    if t is None or new_status is None:
+    new_status = {
+        "call": "called",
+        "serve": "served",
+        "no-show": "no-show",
+    }.get(action)
+
+    ticket_record = find_ticket(ticket_id)
+
+    if ticket_record is None or new_status is None:
         abort(404)
-    t["status"] = new_status
-    flash(f"Ticket #{ticket_id} marked {new_status}.", "info")
+
+    ticket_record.status = new_status
+
+    if new_status == "called":
+        ticket_record.called_at = datetime.now(timezone.utc)
+
+    db.session.commit()
+
+    flash(
+        f"Ticket #{ticket_id} marked {new_status}.",
+        "info",
+    )
+
     return redirect(url_for("staff_dashboard"))
+
+
+@app.post("/staff/tickets/<int:ticket_id>/delete")
+def staff_delete_ticket(ticket_id):
+    ticket_record = find_ticket(ticket_id)
+
+    if ticket_record is None:
+        abort(404)
+
+    db.session.delete(ticket_record)
+    db.session.commit()
+
+    flash(
+        f"Ticket #{ticket_id} was permanently deleted.",
+        "warning",
+    )
+
+    return redirect(url_for("staff_dashboard"))
+
+
+# --- Manage Services -----------------------------------------------------
+
+@app.get("/staff/services")
+def services_list():
+    services = get_services()
+
+    return render_template(
+        "services.html",
+        services=services,
+    )
+
+
+@app.post("/staff/services/add")
+def service_add():
+    name = request.form.get("name", "").strip()
+    minutes = request.form.get("avg_minutes", type=int)
+
+    if not name or len(name) > 60:
+        flash(
+            "Service name must be between 1 and 60 characters.",
+            "danger",
+        )
+        return redirect(url_for("services_list"))
+
+    if minutes is None or minutes <= 0:
+        flash(
+            "Estimated minutes must be greater than zero.",
+            "danger",
+        )
+        return redirect(url_for("services_list"))
+
+    try:
+        service = Service(
+            name=name,
+            avg_minutes=minutes,
+        )
+
+        db.session.add(service)
+        db.session.commit()
+
+        flash("Service added successfully.", "success")
+
+    except IntegrityError:
+        db.session.rollback()
+        flash(
+            "A service with that name already exists.",
+            "danger",
+        )
+
+    return redirect(url_for("services_list"))
+
+
+@app.post("/staff/services/<int:service_id>/edit")
+def service_edit(service_id):
+    service = db.session.get(Service, service_id)
+
+    if service is None:
+        abort(404)
+
+    name = request.form.get("name", "").strip()
+    minutes = request.form.get("avg_minutes", type=int)
+    active = request.form.get("active") == "on"
+
+    if not name or len(name) > 60:
+        flash(
+            "Service name must be between 1 and 60 characters.",
+            "danger",
+        )
+        return redirect(url_for("services_list"))
+
+    if minutes is None or minutes <= 0:
+        flash(
+            "Estimated minutes must be greater than zero.",
+            "danger",
+        )
+        return redirect(url_for("services_list"))
+
+    service.name = name
+    service.avg_minutes = minutes
+    service.active = active
+
+    try:
+        db.session.commit()
+        flash("Service updated successfully.", "success")
+
+    except IntegrityError:
+        db.session.rollback()
+        flash(
+            "A service with that name already exists.",
+            "danger",
+        )
+
+    return redirect(url_for("services_list"))
+
+
+@app.post("/staff/services/<int:service_id>/delete")
+def service_delete(service_id):
+    service = db.session.get(Service, service_id)
+
+    if service is None:
+        abort(404)
+
+    if service.tickets:
+        flash(
+            "This service has existing tickets. "
+            "Turn it off instead of deleting it.",
+            "warning",
+        )
+        return redirect(url_for("services_list"))
+
+    db.session.delete(service)
+    db.session.commit()
+
+    flash("Service deleted successfully.", "success")
+
+    return redirect(url_for("services_list"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,174 @@
+
+{% extends "base.html" %}
+
+{% block title %}Manage Services · {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Manage Services</h1>
+
+<p class="text-muted">
+  Add, update, activate, or deactivate clinic laboratory services.
+</p>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h2 class="h5 mb-3">Add New Service</h2>
+
+    <form method="post" action="{{ url_for('service_add') }}">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-5">
+          <label for="name" class="form-label">Service Name</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            class="form-control"
+            maxlength="60"
+            required
+          >
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label for="avg_minutes" class="form-label">
+            Estimated Minutes
+          </label>
+          <input
+            type="number"
+            id="avg_minutes"
+            name="avg_minutes"
+            class="form-control"
+            min="1"
+            required
+          >
+        </div>
+
+        <div class="col-12 col-md-3">
+          <button type="submit" class="btn btn-primary w-100">
+            Add Service
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<h2 class="h5 mb-3">Existing Services</h2>
+
+{% if services %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Service</th>
+        <th scope="col">Estimated Time</th>
+        <th scope="col">Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for s in services %}
+      <tr>
+        <td>
+          <form
+            method="post"
+            action="{{ url_for('service_edit', service_id=s.id) }}"
+            id="edit-service-{{ s.id }}"
+          >
+            <label
+              for="name-{{ s.id }}"
+              class="visually-hidden"
+            >
+              Service name
+            </label>
+            <input
+              type="text"
+              id="name-{{ s.id }}"
+              name="name"
+              class="form-control"
+              value="{{ s.name }}"
+              maxlength="60"
+              required
+            >
+          </form>
+        </td>
+
+        <td>
+          <label
+            for="minutes-{{ s.id }}"
+            class="visually-hidden"
+          >
+            Estimated minutes
+          </label>
+          <input
+            type="number"
+            id="minutes-{{ s.id }}"
+            name="avg_minutes"
+            class="form-control"
+            value="{{ s.avg_minutes }}"
+            min="1"
+            required
+            form="edit-service-{{ s.id }}"
+          >
+        </td>
+
+        <td>
+          <div class="form-check">
+            <input
+              type="checkbox"
+              id="active-{{ s.id }}"
+              name="active"
+              class="form-check-input"
+              {% if s.active %}checked{% endif %}
+              form="edit-service-{{ s.id }}"
+            >
+            <label
+              class="form-check-label"
+              for="active-{{ s.id }}"
+            >
+              {% if s.active %}Active{% else %}Inactive{% endif %}
+            </label>
+          </div>
+        </td>
+
+        <td>
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              type="submit"
+              form="edit-service-{{ s.id }}"
+              class="btn btn-outline-primary btn-sm"
+            >
+              Save
+            </button>
+
+            <form
+              method="post"
+              action="{{ url_for('service_delete', service_id=s.id) }}"
+              onsubmit="return confirm('Delete {{ s.name }}? This cannot be undone.');"
+            >
+              <button
+                type="submit"
+                class="btn btn-outline-danger btn-sm"
+              >
+                Delete
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="alert alert-light border text-center">
+  No services have been added yet.
+</div>
+{% endif %}
+
+<a href="{{ url_for('staff_dashboard') }}" class="btn btn-outline-secondary mt-3">
+  Back to Staff Dashboard
+</a>
+
+{% endblock %}

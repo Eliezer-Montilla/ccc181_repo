@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% block title %}Staff dashboard · {{ app_name }}{% endblock %}
 
@@ -6,10 +7,14 @@
 {% block content %}
 <h1 class="h3 mb-3">Staff dashboard</h1>
 
-{# ★ How many are waiting per service #}
+{# How many are waiting per service #}
 <ul class="list-inline mb-3">
   {% for s in services %}
-    <li class="list-inline-item"><span class="badge text-bg-light border">{{ s.name }}: {{ counts[s.id] }} waiting</span></li>
+    <li class="list-inline-item">
+      <span class="badge text-bg-light border">
+        {{ s.name }}: {{ counts[s.id] }} waiting
+      </span>
+    </li>
   {% endfor %}
 </ul>
 
@@ -21,18 +26,31 @@
         <select id="service_filter" name="service_id" class="form-select">
           <option value="">All services</option>
           {% for s in services %}
-            <option value="{{ s.id }}" {% if selected == s.id %}selected{% endif %}>{{ s.name }}</option>
+            <option value="{{ s.id }}" {% if selected == s.id %}selected{% endif %}>
+              {{ s.name }}
+            </option>
           {% endfor %}
         </select>
       </div>
       <button type="submit" class="btn btn-outline-primary">Filter</button>
     </form>
   </div>
+
   <div class="col-12 col-sm-auto ms-sm-auto">
-    <form method="post" action="{{ url_for('staff_call_next') }}">
-      {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
-      <button type="submit" class="btn btn-primary btn-lg w-100">Call next</button>
-    </form>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/staff/services" class="btn btn-outline-primary btn-lg">
+        Manage Services
+      </a>
+
+      <form method="post" action="{{ url_for('staff_call_next') }}">
+        {% if selected %}
+          <input type="hidden" name="service_id" value="{{ selected }}">
+        {% endif %}
+        <button type="submit" class="btn btn-primary btn-lg w-100">
+          Call next
+        </button>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -47,30 +65,65 @@
         <th scope="col">Actions</th>
       </tr>
     </thead>
+
     <tbody>
       {% for t in queue %}
       <tr>
-        <th scope="row">#{{ t.number }}{% if t.priority %}<br><span class="badge text-bg-info">Priority</span>{% endif %}</th>
+        <th scope="row">
+          #{{ t.number }}
+          {% if t.priority %}
+            <br>
+            <span class="badge text-bg-info">Priority</span>
+          {% endif %}
+        </th>
+
         <td>
           {{ names[t.service_id] }}<br>
-          <span class="badge text-bg-{{ badge[t.status] }}">{{ labels[t.status] }}</span>
+          <span class="badge text-bg-{{ badge[t.status] }}">
+            {{ labels[t.status] }}
+          </span>
         </td>
+
         <td>
           <div class="d-flex flex-wrap gap-2">
+
             {% if t.status == 'waiting' %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='call') }}">
-              <button class="btn py-2 text-nowrap btn-primary" aria-label="Call ticket {{ t.number }}">Call</button>
+              <button class="btn py-2 text-nowrap btn-primary"
+                      aria-label="Call ticket {{ t.number }}">
+                Call
+              </button>
             </form>
             {% endif %}
+
             {% if t.status == 'called' %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='serve') }}">
-              <button class="btn py-2 text-nowrap btn-success" aria-label="Mark ticket {{ t.number }} as served">Serve</button>
+              <button class="btn py-2 text-nowrap btn-success"
+                      aria-label="Mark ticket {{ t.number }} as served">
+                Serve
+              </button>
             </form>
             {% endif %}
-            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='no-show') }}"
+
+            <form method="post"
+                  action="{{ url_for('staff_action', ticket_id=t.number, action='no-show') }}"
                   onsubmit="return confirm('Mark ticket #{{ t.number }} as no-show?');">
-              <button class="btn py-2 text-nowrap btn-outline-danger" aria-label="Mark ticket {{ t.number }} as no-show">No-show</button>
+              <button class="btn py-2 text-nowrap btn-outline-danger"
+                      aria-label="Mark ticket {{ t.number }} as no-show">
+                No-show
+              </button>
             </form>
+
+            {# Permanently delete ticket #}
+            <form method="post"
+                  action="{{ url_for('staff_delete_ticket', ticket_id=t.number) }}"
+                  onsubmit="return confirm('Permanently delete ticket #{{ t.number }}? This cannot be undone.');">
+              <button class="btn py-2 text-nowrap btn-danger"
+                      aria-label="Permanently delete ticket {{ t.number }}">
+                Delete
+              </button>
+            </form>
+
           </div>
         </td>
       </tr>
@@ -78,7 +131,11 @@
     </tbody>
   </table>
 </div>
+
 {% else %}
-<div class="alert alert-light border text-center">No one is waiting right now. Nice work!</div>
+<div class="alert alert-light border text-center">
+  No one is waiting right now. Nice work!
+</div>
 {% endif %}
+
 {% endblock %}
