@@ -43,32 +43,33 @@
     <thead>
       <tr>
         <th scope="col">Number</th>
-        <th scope="col">Service</th>
-        <th scope="col">Status</th>
+        <th scope="col">Service and status</th>
         <th scope="col">Actions</th>
       </tr>
     </thead>
     <tbody>
       {% for t in queue %}
       <tr>
-        <th scope="row">#{{ t.number }}{% if t.priority %} <span class="badge text-bg-info">Priority</span>{% endif %}</th>
-        <td>{{ names[t.service_id] }}</td>
-        <td><span class="badge text-bg-{{ badge[t.status] }}">{{ labels[t.status] }}</span></td>
+        <th scope="row">#{{ t.number }}{% if t.priority %}<br><span class="badge text-bg-info">Priority</span>{% endif %}</th>
         <td>
-          <div class="d-flex gap-2">
+          {{ names[t.service_id] }}<br>
+          <span class="badge text-bg-{{ badge[t.status] }}">{{ labels[t.status] }}</span>
+        </td>
+        <td>
+          <div class="d-flex flex-wrap gap-2">
             {% if t.status == 'waiting' %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='call') }}">
-              <button class="btn btn-sm btn-primary" aria-label="Call ticket {{ t.number }}">Call</button>
+              <button class="btn py-2 text-nowrap btn-primary" aria-label="Call ticket {{ t.number }}">Call</button>
             </form>
             {% endif %}
             {% if t.status == 'called' %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='serve') }}">
-              <button class="btn btn-sm btn-success" aria-label="Mark ticket {{ t.number }} as served">Serve</button>
+              <button class="btn py-2 text-nowrap btn-success" aria-label="Mark ticket {{ t.number }} as served">Serve</button>
             </form>
             {% endif %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='no-show') }}"
                   onsubmit="return confirm('Mark ticket #{{ t.number }} as no-show?');">
-              <button class="btn btn-sm btn-outline-danger" aria-label="Mark ticket {{ t.number }} as no-show">No-show</button>
+              <button class="btn py-2 text-nowrap btn-outline-danger" aria-label="Mark ticket {{ t.number }} as no-show">No-show</button>
             </form>
           </div>
         </td>
