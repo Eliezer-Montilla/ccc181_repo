@@ -43,7 +43,6 @@
     <thead>
       <tr>
         <th scope="col">Number</th>
-        <th scope="col">Name</th>
         <th scope="col">Service</th>
         <th scope="col">Status</th>
         <th scope="col">Actions</th>
@@ -53,7 +52,6 @@
       {% for t in queue %}
       <tr>
         <th scope="row">#{{ t.number }}{% if t.priority %} <span class="badge text-bg-info">Priority</span>{% endif %}</th>
-        <td>{{ t.name }}</td>
         <td>{{ names[t.service_id] }}</td>
         <td><span class="badge text-bg-{{ badge[t.status] }}">{{ labels[t.status] }}</span></td>
         <td>
@@ -63,10 +61,13 @@
               <button class="btn btn-sm btn-primary" aria-label="Call ticket {{ t.number }}">Call</button>
             </form>
             {% endif %}
+            {% if t.status == 'called' %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='serve') }}">
               <button class="btn btn-sm btn-success" aria-label="Mark ticket {{ t.number }} as served">Serve</button>
             </form>
-            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='no-show') }}">
+            {% endif %}
+            <form method="post" action="{{ url_for('staff_action', ticket_id=t.number, action='no-show') }}"
+                  onsubmit="return confirm('Mark ticket #{{ t.number }} as no-show?');">
               <button class="btn btn-sm btn-outline-danger" aria-label="Mark ticket {{ t.number }} as no-show">No-show</button>
             </form>
           </div>

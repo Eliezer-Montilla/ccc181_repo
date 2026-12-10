@@ -35,7 +35,7 @@ Alex arrives at the clinic laboratory with schoolwork waiting and somewhere to b
 
 ### What this means for my interface
 
-1. Because Alex cannot tell how long the wait is (interview), the ticket number and "number X of Y" must be the biggest thing on My place, with a rough estimate under it.
+1. Because Alex cannot tell how long the wait is (interview), the ticket number and 'N people ahead of you must be the biggest thing on My place, with a rough estimate under it.
 2. Because Alex uses mobile data that is sometimes slow (interview), pages must load fast with no large images, and must work if one refresh fails.
 3. Because Alex worries about missing the call (interview), the status must change by itself within 10 seconds, in words ("Called"), with no refresh.
 4. Because Alex nearly left to avoid losing the turn (interview), leaving the queue must ask for confirmation, and the page must show clearly that the place is kept while waiting.
@@ -74,5 +74,5 @@ Many patients arrive at once and the waiting area is full (interview). Patients 
 
 1. Because Rowena is interrupted all the time and wants few steps (interview), Call next must be the largest, easiest to reach button at the top of the dashboard.
 2. Because priority patients cause complaints about skipping (interview), priority tickets must be clearly marked and always listed first, in the same order the system will call them.
-3. Because staff must protect patient information (interview), the dashboard must show only the ticket number, name and service, and never email addresses.
+3. Because staff must protect patient information (interview), the dashboard must show only the ticket number, service and status, and never names or email addresses.
 4. Because the counter computer may be slow or busy (interview), the dashboard must show only the ticket number and service status, and never names or email addresses.
