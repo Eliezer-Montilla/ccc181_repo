@@ -50,6 +50,7 @@ Where each fact from my Week 3 app went:
 | tickets | is_priority | boolean | NOT NULL, DEFAULT false | True or false for the priority lane; never stored as text |
 | tickets | created_at | timestamptz | NOT NULL, DEFAULT now() | Time zone safe; set by the database; used to order the queue |
 | tickets | called_at | timestamptz | none (can be empty) | A waiting ticket has not been called yet |
+| tickets | (user_id, service_id) | partial unique index | UNIQUE WHERE status IN ('waiting', 'called') | A patient cannot hold two active tickets for the same service |
 
 ## 2d. ERD
 
