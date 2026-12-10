@@ -1,7 +1,7 @@
 # CareLine: Week 3 report
 
 ## 1. Title details
-CareLine · clinic laboratory queue · Montilla, Eliezer · 2024-1265 · CS3B · December 11, 2026 · Pull request: [link]
+CareLine · clinic laboratory queue · Montilla, Eliezer · 2024-1265 · CS3B · December 11, 2026 · Pull request: https://github.com/Eliezer-Montilla/ccc181_repo/pull/6
 
 ## 2. Personas
 - **Alex**, the patient waiting: "The most annoying part was not knowing how long I still had to wait." Top tasks: join (FR-01), see my place (FR-02), see status update (FR-02, NFR-01).
