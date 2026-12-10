@@ -43,17 +43,18 @@
         {% if errors.service_id %}
           <div id="service-error" class="invalid-feedback">{{ errors.service_id }}</div>
         {% endif %}
-        <div class="form-text">Some blood tests need fasting. Follow the nurse's instructions.</div>
       </div>
 
       {# Setting-specific field: priority lane #}
-      <div class="form-check mb-4">
+      <div class="form-check mb-1">
         <input class="form-check-input" type="checkbox" id="priority" name="priority"
+               aria-describedby="priority-help"
                {% if form.get('priority') %}checked{% endif %}>
         <label class="form-check-label" for="priority">
           Priority lane (senior citizen, PWD, pregnant or sick child)
         </label>
       </div>
+      <div id="priority-help" class="form-text mb-4">Staff may ask you to confirm at the counter.</div>
 
       <button type="submit" class="btn btn-primary btn-lg w-100">Get a ticket</button>
     </form>

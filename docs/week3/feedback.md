@@ -4,9 +4,11 @@ Reviewed on December 10, 2026, against the personas' "Because..." rules.
 
 ## Join the queue
 
-**Works well:** The form has three required fields and one optional checkbox, so Alex can finish quickly. The service names match the words the lab uses, such as "Urinalysis" and "Blood test".
-**Problem:** The priority-lane checkbox does not say who qualifies, so a patient may tick it wrongly or skip it when eligible (error prevention).
-**Change:** [Only keep this if it is really in join.html] Added a help line under the checkbox listing senior citizens, PWDs, pregnant patients and sick children, and saying that staff check at the counter.
+## Join the queue
+
+**Works well:** The form has three required fields and one optional checkbox, so Alex can finish quickly. The service names match the words the lab uses, such as "Urinalysis" and "Blood test". The priority checkbox lists who qualifies (senior citizen, PWD, pregnant or sick child).
+**Problem:** The page did not say that staff check eligibility at the counter, so a patient might tick the box without knowing they may be asked to confirm (error prevention).
+**Change:** Added a line under the checkbox: "Staff may ask you to confirm at the counter."
 
 ## My place
 
