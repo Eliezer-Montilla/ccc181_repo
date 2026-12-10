@@ -161,11 +161,11 @@ A responsive web application built with Flask, Jinja and Bootstrap, backed by a 
 
 - **Could have:**
   - Leaving the queue from the ticket page.
+  - A rough estimate of the wait, computed from the average minutes per service.
   - Queue history and basic reports for clinic administrators.
 
 - **Won't have (this time):**
   - Notifications such as SMS or email when a turn is approaching.
-  - Estimated waiting time.
   - Online appointment booking.
   - Electronic medical records.
 
@@ -184,7 +184,6 @@ The MVP focuses on the essentials needed to remove uncertainty about waiting.
 ### 5.2 Out of scope
 
 - **Notifications (SMS, email, push):** Not included in the first version, because they need an extra service and add cost. The ticket page updates itself instead.
-- **Estimated waiting time:** A basic position count is enough for the first version.
 - **Online appointment booking:** The goal is to improve the existing walk-in queue.
 - **Electronic medical records and online payment:** Not related to the queue problem.
 - **Multiple clinic branches:** The first version focuses on one clinic laboratory.
