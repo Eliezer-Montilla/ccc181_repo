@@ -63,3 +63,9 @@ Relationships:
 What happens when a parent row is deleted:
 - **users → tickets: RESTRICT.** A patient who still has tickets cannot be deleted, because the tickets are the clinic's history.
 - **services → tickets: RESTRICT.** A service that has tickets cannot be deleted, because the staff need old tickets for reports (FR-10). They switch the service off instead (FR-07).
+
+## 2e. Normalization check
+
+1. **One value per cell (1NF):** No. Every column holds one value. `status` is one word, `is_priority` is true or false, and nothing holds a list such as "Urinalysis, Blood test".
+2. **Depends on the whole key (2NF):** I have no join table. Every table has a single-column primary key (`id`), so every other column depends on the whole key.
+3. **No hidden copies (3NF):** No. A patient's name and email live only in `users`, and a service's name lives only in `services`. `tickets` stores only `user_id` and `service_id`, so changing a service's name means updating one row. The position in line, the number waiting and the left-per-day report are computed, not stored, so nothing can go out of date.
