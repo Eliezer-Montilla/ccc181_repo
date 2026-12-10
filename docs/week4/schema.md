@@ -50,3 +50,16 @@ Where each fact from my Week 3 app went:
 | tickets | is_priority | boolean | NOT NULL, DEFAULT false | True or false for the priority lane; never stored as text |
 | tickets | created_at | timestamptz | NOT NULL, DEFAULT now() | Time zone safe; set by the database; used to order the queue |
 | tickets | called_at | timestamptz | none (can be empty) | A waiting ticket has not been called yet |
+
+## 2d. ERD
+
+![ERD](erd.png)
+
+Relationships:
+- One user has many tickets (1 : N). `tickets.user_id` points to `users.id`.
+- One service has many tickets (1 : N). `tickets.service_id` points to `services.id`.
+- Each ticket belongs to exactly one user and one service. The foreign key sits on the "many" side, in `tickets`.
+
+What happens when a parent row is deleted:
+- **users → tickets: RESTRICT.** A patient who still has tickets cannot be deleted, because the tickets are the clinic's history.
+- **services → tickets: RESTRICT.** A service that has tickets cannot be deleted, because the staff need old tickets for reports (FR-10). They switch the service off instead (FR-07).
