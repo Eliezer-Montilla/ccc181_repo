@@ -22,11 +22,17 @@
             {% elif ticket.status == 'served' %}You have been served. Thank you!
             {% else %}This ticket is no longer in the queue.{% endif %}
           </p>
+          <p id="stale" class="text-danger small mt-2 mb-0 d-none">Connection problem: this page may be out of date.</p>
         </div>
+
+        {% if ticket.status in ('waiting', 'called') %}
+        <p class="small text-body-secondary mt-3 mb-0">Your place is kept while you wait. You can close this page and come back to this address.</p>
+        {% endif %}
       </div>
       {% if ticket.status in ('waiting', 'called') %}
       <div class="card-footer bg-transparent border-0 pb-4">
-        <form method="post" action="{{ url_for('leave', ticket_id=ticket.number) }}">
+        <form method="post" action="{{ url_for('leave', ticket_id=ticket.number) }}"
+              onsubmit="return confirm('Leave the queue? You will lose your place.');">
           <button type="submit" class="btn btn-outline-danger">Leave the queue</button>
         </form>
       </div>
@@ -51,15 +57,18 @@
     return "This ticket is no longer in the queue.";
   }
   async function refreshStatus() {
+    const stale = document.getElementById("stale");
     try {
       const res = await fetch(statusUrl);
-      if (!res.ok) return;
+      if (!res.ok) { stale.classList.remove("d-none"); return; }
       const data = await res.json();
+      stale.classList.add("d-none");
       const badge = document.getElementById("status-badge");
       badge.textContent = data.label;
       badge.className = "badge fs-6 text-bg-" + badgeClass[data.status];
       document.getElementById("position-text").textContent = positionText(data);
     } catch (err) {
+      stale.classList.remove("d-none");
       console.warn("Could not refresh status", err);
     }
   }
