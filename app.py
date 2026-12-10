@@ -23,8 +23,14 @@ from models import Service, User, Ticket
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = "dev-only-change-me"
 
+secret_key = os.getenv("SECRET_KEY")
+if not secret_key:
+    raise RuntimeError(
+        "SECRET_KEY is missing. Add SECRET_KEY to your .env file."
+    )
+
+app.config["SECRET_KEY"] = secret_key
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -81,6 +87,44 @@ def people_ahead(ticket):
         1 for other in waiting
         if queue_order(other) < queue_order(ticket)
     )
+
+
+# --- Seed command -------------------------------------------------------
+
+@app.cli.command("seed")
+def seed():
+    """Add the starting CareLine services if they are not there yet."""
+
+    starting_services = [
+        ("Urinalysis", 15),
+        ("Blood test", 15),
+        ("Vaccinations", 15),
+    ]
+
+    added = 0
+
+    try:
+        for name, minutes in starting_services:
+            existing = db.session.scalar(
+                db.select(Service).filter_by(name=name)
+            )
+
+            if existing is None:
+                db.session.add(
+                    Service(
+                        name=name,
+                        avg_minutes=minutes,
+                        active=True,
+                    )
+                )
+                added += 1
+
+        db.session.commit()
+        print(f"Services are ready. Added {added} new service(s).")
+
+    except IntegrityError:
+        db.session.rollback()
+        print("Could not seed services because of a database constraint.")
 
 
 # --- Patient routes ------------------------------------------------------
