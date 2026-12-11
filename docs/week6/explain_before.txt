@@ -1,0 +1,58 @@
+﻿=== A. The waiting line for one service (dashboard / API list) ===
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1983.50..1988.52 rows=2009 width=13) (actual time=1.454..1.526 rows=1992 loops=1)
+   Sort Key: is_priority DESC, created_at, id
+   Sort Method: quicksort  Memory: 111kB
+   ->  Bitmap Heap Scan on tickets  (cost=129.52..1873.28 rows=2009 width=13) (actual time=0.241..0.637 rows=1992 loops=1)
+         Recheck Cond: ((service_id = 2) AND ((status)::text = ANY ('{waiting,called}'::text[])))
+         Filter: ((status)::text = 'waiting'::text)
+         Heap Blocks: exact=46
+         ->  Bitmap Index Scan on unique_active_ticket_per_service  (cost=0.00..129.02 rows=2009 width=0) (actual time=0.230..0.230 rows=1992 loops=1)
+               Index Cond: (service_id = 2)
+ Planning Time: 0.747 ms
+ Execution Time: 1.661 ms
+(11 rows)
+
+=== B. Call next: the first waiting ticket for one service ===
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1883.33..1883.33 rows=1 width=13) (actual time=0.791..0.792 rows=1 loops=1)
+   ->  Sort  (cost=1883.33..1888.35 rows=2009 width=13) (actual time=0.790..0.790 rows=1 loops=1)
+         Sort Key: is_priority DESC, created_at, id
+         Sort Method: top-N heapsort  Memory: 25kB
+         ->  Bitmap Heap Scan on tickets  (cost=129.52..1873.28 rows=2009 width=13) (actual time=0.205..0.553 rows=1992 loops=1)
+               Recheck Cond: ((service_id = 2) AND ((status)::text = ANY ('{waiting,called}'::text[])))
+               Filter: ((status)::text = 'waiting'::text)
+               Heap Blocks: exact=46
+               ->  Bitmap Index Scan on unique_active_ticket_per_service  (cost=0.00..129.02 rows=2009 width=0) (actual time=0.195..0.196 rows=1992 loops=1)
+                     Index Cond: (service_id = 2)
+ Planning Time: 0.089 ms
+ Execution Time: 0.809 ms
+(12 rows)
+
+=== C. All tickets of one person (joins on the foreign key user_id) ===
+                                              QUERY PLAN                                               
+-------------------------------------------------------------------------------------------------------
+ Seq Scan on tickets  (cost=0.00..4078.09 rows=39 width=18) (actual time=0.176..8.644 rows=37 loops=1)
+   Filter: (user_id = 1234)
+   Rows Removed by Filter: 195970
+ Planning Time: 0.037 ms
+ Execution Time: 8.657 ms
+(5 rows)
+
+=== D. Tickets created in the last day (reports) ===
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=4657.73..4657.74 rows=1 width=8) (actual time=18.371..20.638 rows=1 loops=1)
+   ->  Gather  (cost=4657.62..4657.73 rows=1 width=8) (actual time=18.177..20.628 rows=2 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         ->  Partial Aggregate  (cost=3657.62..3657.63 rows=1 width=8) (actual time=15.982..15.983 rows=1 loops=2)
+               ->  Parallel Seq Scan on tickets  (cost=0.00..3645.72 rows=4759 width=0) (actual time=0.013..15.612 rows=4074 loops=2)
+                     Filter: (created_at >= (now() - '1 day'::interval))
+                     Rows Removed by Filter: 93930
+ Planning Time: 0.088 ms
+ Execution Time: 20.668 ms
+(10 rows)
+
