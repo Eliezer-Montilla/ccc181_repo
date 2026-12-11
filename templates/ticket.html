@@ -17,7 +17,7 @@
           <span id="status-badge" class="badge fs-6 text-bg-{{ badge[ticket.status] }}">{{ labels[ticket.status] }}</span>
           <p id="position-text" class="fs-4 mt-3 mb-0">
             {% if ticket.status == 'waiting' %}
-              {% if ahead == 0 %}You're next!{% elif ahead == 1 %}1 person ahead of you{% else %}{{ ahead }} people ahead of you{% endif %}
+              {% if position == 1 %}You're next!{% else %}You are number {{ position }} of {{ in_line }} in line{% endif %}
             {% elif ticket.status == 'called' %}It's your turn. Please go to the counter.
             {% elif ticket.status == 'served' %}You have been served. Thank you!
             {% else %}This ticket is no longer in the queue.{% endif %}
@@ -48,9 +48,8 @@
   const badgeClass = {"waiting": "warning", "called": "success", "served": "secondary", "no-show": "danger"};
   function positionText(data) {
     if (data.status === "waiting") {
-      if (data.ahead === 0) return "You're next!";
-      if (data.ahead === 1) return "1 person ahead of you";
-      return data.ahead + " people ahead of you";
+      if (data.position === 1) return "You're next!";
+      return "You are number " + data.position + " of " + data.in_line + " in line";
     }
     if (data.status === "called") return "It's your turn. Please go to the counter.";
     if (data.status === "served") return "You have been served. Thank you!";
