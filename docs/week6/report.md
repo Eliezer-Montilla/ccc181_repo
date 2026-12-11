@@ -10,7 +10,7 @@
 | Student ID | 2024-1265 |
 | Section | CS3B |
 | Date | 11 December 2026 |
-| Pull request | TODO: https://github.com/Eliezer-Montilla/ccc181_repo/pull/11 |
+| Pull request | https://github.com/Eliezer-Montilla/ccc181_repo/pull/12 |
 
 ## Plan
 
