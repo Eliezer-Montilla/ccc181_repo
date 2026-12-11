@@ -15,7 +15,21 @@ flask --app app run --debug
 
 Open http://127.0.0.1:5000.
 
+## Database
+
+```
+cp .env.example .env        # then set your own password and SECRET_KEY
+docker compose up -d
+flask --app app db upgrade
+flask --app app seed
+```
+
+## Documentation
+
+- [Requirements](docs/requirements.md)
+- [REST API reference](docs/api.md) (`/api/v1`, tested with the Postman collection in `docs/week6/`)
+- [Week 6 report](docs/week6/report.md)
+
 ## Notes
 
-- Tickets live in a Python list, so they disappear when the server restarts. Week 4 moves them to PostgreSQL.
-- The staff dashboard is open to everyone for now. Staff login comes in a later week.
+- The staff dashboard and the API are open to everyone for now. Staff login comes in a later week.

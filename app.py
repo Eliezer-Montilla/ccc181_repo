@@ -19,6 +19,15 @@ from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models import Service, User, Ticket
+from queries import (
+    call_next as call_next_ticket,
+    daily_summary,
+    left_by_service,
+    queue_position,
+    services_today,
+    services_with_counts,
+    waiting_list,
+)
 
 load_dotenv()
 
@@ -33,9 +42,14 @@ if not secret_key:
 app.config["SECRET_KEY"] = secret_key
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ECHO"] = os.getenv("SQLALCHEMY_ECHO") == "1"  # set SQLALCHEMY_ECHO=1 in .env to print every SQL statement
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+from api import api  # noqa: E402  (after db is initialised, to avoid a circular import)
+
+app.register_blueprint(api)
 
 APP_NAME = "CareLine"
 SETTING = "Clinic Laboratory"
@@ -71,22 +85,6 @@ def get_active_services():
 
 def find_ticket(ticket_id):
     return db.session.get(Ticket, ticket_id)
-
-
-def queue_order(ticket):
-    return (not ticket.is_priority, ticket.id)
-
-
-def people_ahead(ticket):
-    waiting = Ticket.query.filter_by(
-        service_id=ticket.service_id,
-        status="waiting",
-    ).all()
-
-    return sum(
-        1 for other in waiting
-        if queue_order(other) < queue_order(ticket)
-    )
 
 
 # --- Seed command -------------------------------------------------------
@@ -222,11 +220,14 @@ def ticket(ticket_id):
     if ticket_record is None:
         abort(404)
 
+    position, in_line = queue_position(ticket_record.id)
+
     return render_template(
         "ticket.html",
         ticket=ticket_record,
         service=ticket_record.service,
-        ahead=people_ahead(ticket_record),
+        position=position,
+        in_line=in_line,
         labels=STATUS_LABELS,
     )
 
@@ -257,10 +258,13 @@ def ticket_status(ticket_id):
     if ticket_record is None:
         abort(404)
 
+    position, in_line = queue_position(ticket_record.id)
+
     return {
         "status": ticket_record.status,
         "label": STATUS_LABELS[ticket_record.status],
-        "ahead": people_ahead(ticket_record),
+        "position": position,
+        "in_line": in_line,
     }
 
 
@@ -270,71 +274,39 @@ def ticket_status(ticket_id):
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
 
-    query = Ticket.query.filter(
-        Ticket.status.in_(["waiting", "called"])
-    )
-
-    if service_id:
-        query = query.filter_by(service_id=service_id)
-
-    queue = sorted(query.all(), key=queue_order)
-
-    services = get_services()
-    names = {service.id: service.name for service in services}
-
-    counts = {
-        service.id: Ticket.query.filter_by(
-            service_id=service.id,
-            status="waiting",
-        ).count()
-        for service in services
-    }
-
     return render_template(
         "staff.html",
-        queue=queue,
-        services=services,
-        names=names,
+        queue=waiting_list(service_id),
+        services=services_with_counts(),
         selected=service_id,
-        counts=counts,
         labels=STATUS_LABELS,
+    )
+
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        left=left_by_service(),
     )
 
 
 @app.post("/staff/call-next")
 def staff_call_next():
     service_id = request.form.get("service_id", type=int)
+    ticket_record = call_next_ticket(service_id) if service_id else None
 
-    query = Ticket.query.filter_by(status="waiting")
-
-    if service_id:
-        query = query.filter_by(service_id=service_id)
-
-    next_ticket = min(
-        query.all(),
-        key=queue_order,
-        default=None,
-    )
-
-    if next_ticket is None:
-        flash("No one is waiting.", "warning")
+    if ticket_record is None:
+        flash("No one is waiting for that service.", "info")
     else:
-        next_ticket.status = "called"
-        next_ticket.called_at = datetime.now(timezone.utc)
-
-        db.session.commit()
-
         flash(
-            f"Called ticket #{next_ticket.id} ({next_ticket.user.name}).",
+            f"Ticket #{ticket_record.id} called ({ticket_record.user.name}).",
             "info",
         )
 
-    if service_id:
-        return redirect(
-            url_for("staff_dashboard", service_id=service_id)
-        )
-
-    return redirect(url_for("staff_dashboard"))
+    return redirect(url_for("staff_dashboard", service_id=service_id))
 
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")

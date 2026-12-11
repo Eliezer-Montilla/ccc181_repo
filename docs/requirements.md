@@ -11,16 +11,16 @@
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
 | FR-01 | A patient can join the queue for a service by entering their name and email, and can tick the priority lane if they qualify. | Must | **Yes** | Built (Week 3) |
-| FR-02 | A patient can see their ticket number, status in words, and how many people are ahead of them. | Must | **Yes** | Built (Week 3) |
-| FR-03 | A staff member can see the waiting and called tickets and filter them by service. | Must | **Yes** | Built (Week 3) |
-| FR-04 | A staff member can call the next waiting ticket, then mark it served or no-show. | Must | **Yes** | Built (Week 3) |
+| FR-02 | A patient can see their ticket number, status in words, and how many people are ahead of them. | Must | **Yes** | Built (Week 3), position by window function (Week 6) |
+| FR-03 | A staff member can see the waiting and called tickets and filter them by service. | Must | **Yes** | Built (Week 3), one join query (Week 6) |
+| FR-04 | A staff member can call the next waiting ticket, then mark it served or no-show. | Must | **Yes** | Built (Week 3), safe Call next and API (Week 6) |
 | FR-05 ★ | Priority-lane tickets (senior citizens, PWDs, pregnant patients, sick children) are listed and called before other tickets. | Must | **Yes** | Built (Week 3) |
 | FR-06 | A patient can leave the queue, after a confirmation. | Must | **Yes** | Built (Week 3) |
-| FR-07 | A staff member can add, rename and switch off a service. | Must | **Yes** | This week |
+| FR-07 | A staff member can add, rename and switch off a service. | Must | **Yes** | Built (Week 4), API (Week 6) |
 | FR-08 ★ | A staff member can see how many patients are waiting for each service. | Should | **Yes** | Built (Week 3) |
 | FR-09 ★ | My place warns the patient when the page may be out of date. | Should | No | Built (Week 3) |
-| FR-10 ★ | A staff member can see how many patients left before being served, per service, per day. | Should | **Yes** | Later (Week 5) |
-| FR-11 | A staff member can delete a ticket created by mistake, after a confirmation. | Could | **Yes** | This week |
+| FR-10 ★ | A staff member can see how many patients left before being served, per service, per day. | Should | **Yes** | Built (Week 6) |
+| FR-11 | A staff member can delete a ticket created by mistake, after a confirmation. | Could | **Yes** | Built (Week 4), API (Week 6) |
 
 ## Non-functional requirements
 

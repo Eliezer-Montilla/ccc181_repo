@@ -59,6 +59,18 @@ class Ticket(db.Model):
                 "status IN ('waiting', 'called')"
             )
         ),
+        # The waiting line per service, in queue order (priority lane first).
+        # Partial: only waiting rows. Composite: equality column first, then the sort.
+        Index(
+            "ix_tickets_waiting",
+            "service_id",
+            text("is_priority DESC"),
+            "created_at",
+            "id",
+            postgresql_where=text("status = 'waiting'")
+        ),
+        # The daily summary groups and filters on created_at.
+        Index("ix_tickets_created_at", "created_at"),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -66,7 +78,8 @@ class Ticket(db.Model):
     user_id = db.Column(
         db.Integer,
         db.ForeignKey("users.id", ondelete="RESTRICT"),
-        nullable=False
+        nullable=False,
+        index=True
     )
 
     service_id = db.Column(
